@@ -15,7 +15,10 @@ export function registerFetchTools(server: McpServer, client: ClawFetch) {
         const result = await client.fetch(url, { maxChars });
         const parts: string[] = [];
         if (result.title) parts.push(`# ${result.title}\n`);
-        parts.push(result.content);
+        // The API returns the page body in `text` (SDK >= 0.3.2 also fills
+        // `content` as an alias). 0.4.2 read `content` from an SDK that did
+        // not fill it and delivered the title only.
+        parts.push(result.text ?? result.content ?? '');
         if (result.cached) parts.push('\n_[cached result]_');
         return { content: [{ type: 'text' as const, text: parts.join('\n') }] };
       } catch (err) {
@@ -37,7 +40,7 @@ export function registerFetchTools(server: McpServer, client: ClawFetch) {
         const result = await client.render(url, { maxChars, waitFor });
         const parts: string[] = [];
         if (result.title) parts.push(`# ${result.title}\n`);
-        parts.push(result.content);
+        parts.push(result.text ?? result.content ?? '');
         if (result.cached) parts.push('\n_[cached result]_');
         return { content: [{ type: 'text' as const, text: parts.join('\n') }] };
       } catch (err) {

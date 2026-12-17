@@ -7,22 +7,27 @@ vi.mock('@clawfetch/sdk', () => {
   class MockClawFetch {
     walletAddress = '0x1234567890abcdef1234567890abcdef12345678';
 
+    // Shapes below are what @clawfetch/sdk >= 0.3.2 returns (wire fields +
+    // SDK aliases). The old mocks described an API that never existed
+    // (`content`, `summary`, `sources[]`) and hid empty tool output.
     async fetch(url: string, opts?: any) {
-      return { url, title: 'Test Page', content: '# Hello\nWorld', cached: false };
+      return { url, title: 'Test Page', status: 200, contentType: 'text/html', text: '# Hello\nWorld', content: '# Hello\nWorld', length: 13, cached: false };
     }
     async render(url: string, opts?: any) {
-      return { url, title: 'Rendered', content: '# JS Content', cached: true };
+      return { url, title: 'Rendered', description: '', text: '# JS Content', content: '# JS Content', cached: true };
     }
     async extract(url: string) {
-      return { url, extractor: 'github-repo', data: { stars: 42000, language: 'TypeScript' }, cached: false };
+      return { url, type: 'github-repo', extractor: 'github-repo', stars: 42000, language: 'TypeScript', data: { stars: 42000, language: 'TypeScript' }, cached: false };
     }
     async research(topic: string, opts?: any) {
       return {
+        query: topic,
         topic,
-        summary: `Research about ${topic}`,
-        sources: [
-          { url: 'https://src1.com', title: 'Source One', snippet: 'First source' },
-          { url: 'https://src2.com', title: 'Source Two' },
+        sources: 2,
+        searchVia: 'duckduckgo',
+        results: [
+          { url: 'https://src1.com', title: 'Source One', text: 'First source' },
+          { url: 'https://src2.com', title: 'Source Two', text: '' },
         ],
         cached: false,
       };
@@ -128,14 +133,16 @@ describe('MCP Tool Integration Tests', () => {
     expect(text).toContain('[cached result]');
   });
 
-  it('research_topic returns summary with sources', async () => {
+  it('research_topic renders the ranked results and the source count', async () => {
     const result = await client.callTool({ name: 'research_topic', arguments: { topic: 'AI agents' } });
     const text = (result.content as any[])[0].text;
 
-    expect(text).toContain('Research about AI agents');
-    expect(text).toContain('Source One');
-    expect(text).toContain('https://src1.com');
-    expect(text).toContain('### Sources');
+    expect(text).toContain('## Research: AI agents');
+    expect(text).toContain('2 result(s) from 2 source(s) via duckduckgo');
+    expect(text).toContain('### 1. [Source One](https://src1.com)');
+    expect(text).toContain('First source');
+    expect(text).toContain('### 2. [Source Two](https://src2.com)');
+    expect(result.isError).toBeFalsy();
   });
 
   it('parse_document returns markdown from a URL', async () => {

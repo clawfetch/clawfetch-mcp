@@ -5,6 +5,15 @@ All notable changes to `@clawfetch/mcp` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2026-12-17
+
+### Fixed
+- `fetch_url` and `render_page` returned the page title only: the API sends the body in `text`, the tools read `content`, which the bundled SDK never filled. Both now read `text` (with `content` as fallback).
+- `extract_data` printed an empty JSON block: the API's shape is flat (`type` + fields), the tool printed `result.data`. It now prints the fields (via SDK 0.3.2's `data`, else the flat fields).
+- `research_topic` threw `result.sources is not iterable` after payment: the API returns `sources` as a count and the list as `results`. The tool now renders the ranked results with their text and the source count; its description no longer promises a "summary".
+- Bundled `@clawfetch/sdk` 0.3.2 (types match the wire).
+- New `wire-shapes.test.ts`: mocks the SDK with wire-only shapes (exactly what the live API sends) so every tool is proven to read the right keys. On 0.4.2 all four fail.
+
 ## [0.4.2] - 2026-11-27
 
 ### Security
