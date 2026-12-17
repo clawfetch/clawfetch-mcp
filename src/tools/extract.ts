@@ -13,14 +13,17 @@ export function registerExtractTools(server: McpServer, client: ClawFetch) {
     async ({ url, type }) => {
       try {
         const result = await client.extract(url, { type });
-        // The server returns the extractor name as `type`; older SDK typings
-        // called it `extractor`. Accept either so the header is never blank.
-        const used = (result as { type?: string }).type ?? result.extractor ?? 'auto';
+        // Wire shape is flat: { type, url?, ...fields }. SDK >= 0.3.2 adds
+        // `extractor` (alias) and `data` (fields only); fall back to the flat
+        // fields so the JSON block is never empty (0.4.2 printed `{}`).
+        const used = result.type ?? result.extractor ?? type ?? 'auto';
+        const { type: _t, extractor: _e, data: _d, url: _u, cached: _c, ...flat } = result;
+        const fields = result.data && Object.keys(result.data).length > 0 ? result.data : flat;
         const parts: string[] = [
           `## Extracted Data (${used})\n`,
-          `**Source:** ${result.url}\n`,
+          `**Source:** ${result.url ?? url}\n`,
           '```json',
-          JSON.stringify(result.data, null, 2),
+          JSON.stringify(fields, null, 2),
           '```',
         ];
         if (result.cached) parts.push('\n_[cached result]_');
